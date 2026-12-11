@@ -49,7 +49,17 @@ bool App::init()
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+
+    // Scale UI for HiDPI / fractional-scaling displays.
+    const float dpiScale = ImGui_ImplGlfw_GetContentScaleForMonitor(glfwGetPrimaryMonitor());
     ImGui::StyleColorsDark();
+    ImGuiStyle& style = ImGui::GetStyle();
+    style.ScaleAllSizes(dpiScale);
+    style.FontScaleDpi = dpiScale;
+
+    // Load the font explicitly. Letting ImGui pick one implicitly asserts
+    // when the display scale changes between the first and second frame.
+    io.Fonts->AddFontDefaultVector();
 
     ImGui_ImplGlfw_InitForOpenGL(m_window, true);
     ImGui_ImplOpenGL3_Init("#version 330");
