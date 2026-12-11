@@ -14,7 +14,7 @@ include(cmake/Dependencies.cmake)
 
 add_executable(shark_engine
     src/main.cpp
-    src/App.cpp
+    src/core/App.cpp
 )
 
 target_include_directories(shark_engine PRIVATE src)
