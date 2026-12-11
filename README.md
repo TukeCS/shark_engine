@@ -1,6 +1,6 @@
 # Shark Engine
 
-A small C++20 engine built with GLFW and Dear ImGui.
+A small C++23 engine built with GLFW and Dear ImGui.
 
 ## Build
 
