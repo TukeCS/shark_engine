@@ -21,7 +21,7 @@ FetchContent_Declare(imgui
 
 FetchContent_MakeAvailable(glfw imgui)
 
-# ImGui ships no CMakeLists, so we build it ourselves.
+# Imgui has no CMakeLists so I build it myself
 find_package(OpenGL REQUIRED)
 
 add_library(imgui STATIC
@@ -38,3 +38,35 @@ target_include_directories(imgui PUBLIC
     ${imgui_SOURCE_DIR}/backends
 )
 target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
+
+# ---- GLEW ----
+# Loads the OpenGL functions, glew-cmake already has the generated sources
+set(ONLY_LIBS                ON  CACHE BOOL "" FORCE)
+set(glew-cmake_BUILD_SHARED  OFF CACHE BOOL "" FORCE)
+set(glew-cmake_BUILD_STATIC  ON  CACHE BOOL "" FORCE)
+
+FetchContent_Declare(glew
+    GIT_REPOSITORY https://github.com/Perlmint/glew-cmake.git
+    GIT_TAG        glew-cmake-2.3.1
+    GIT_SHALLOW    TRUE
+)
+
+# ---- GLM ----
+# Vector / matrix maths
+FetchContent_Declare(glm
+    GIT_REPOSITORY https://github.com/g-truc/glm.git
+    GIT_TAG        1.0.1
+    GIT_SHALLOW    TRUE
+)
+
+# ---- stb ----
+# stb_image for loading textures, header only so I pinned a commit
+FetchContent_Declare(stb
+    GIT_REPOSITORY https://github.com/nothings/stb.git
+    GIT_TAG        21866938dc8288aec83f31bb02e655a0d3847cd7
+)
+
+FetchContent_MakeAvailable(glew glm stb)
+
+add_library(stb INTERFACE)
+target_include_directories(stb SYSTEM INTERFACE ${stb_SOURCE_DIR})
