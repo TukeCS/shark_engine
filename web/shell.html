@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shark Engine</title>
+  <style>
+    /* same colour as the engine's clear colour so there's no flash while it loads */
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1c21; }
+    #canvas { display: block; width: 100%; height: 100%; outline: none; }
+    #status {
+      position: fixed; inset: 0; display: grid; place-items: center;
+      color: #8e8e95; font: 0.9rem ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+  <div id="status">loading shark engine…</div>
+  <script>
+    var statusEl = document.getElementById('status');
+    if (!document.createElement('canvas').getContext('webgl2')) {
+      statusEl.textContent = 'this needs WebGL2, which your browser has turned off';
+    }
+    var Module = {
+      canvas: document.getElementById('canvas'),
+      setStatus: function (text) {
+        // emscripten sends progress like "Downloading data... (12/34)", empty when done
+        if (!text) { statusEl.style.display = 'none'; return; }
+        var m = text.match(/\((\d+)\/(\d+)\)/);
+        statusEl.textContent = m ? 'loading shark engine… ' + Math.round(100 * m[1] / m[2]) + '%' : 'loading shark engine…';
+      },
+      onAbort: function () { statusEl.style.display = ''; statusEl.textContent = 'shark engine crashed, check the console'; }
+    };
+
+    // The glfw port eats every wheel event, which stops the page scrolling when this is
+    // embedded in a website, so it only gets the wheel when it's over an imgui window
+    window.addEventListener('wheel', function (e) {
+      if (Module._shark_ui_wants_mouse && !Module._shark_ui_wants_mouse()) e.stopImmediatePropagation();
+    }, { capture: true });
+  </script>
+  {{{ SCRIPT }}}
+</body>
+</html>

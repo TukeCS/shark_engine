@@ -1,6 +1,6 @@
 #include "renderer/Shader.h"
 
-#include <GL/glew.h>
+#include "renderer/GL.h"
 #include <glm/gtc/type_ptr.hpp>
 
 #include <cstdio>
@@ -25,11 +25,18 @@ bool readFile(const std::string& relPath, std::string& out)
     return true;
 }
 
+// Shader files have no #version, I add it here so they work on desktop GL 3.3 and WebGL2
+#ifdef __EMSCRIPTEN__
+constexpr const char* kShaderHeader = "#version 300 es\nprecision highp float;\n";
+#else
+constexpr const char* kShaderHeader = "#version 330 core\n";
+#endif
+
 GLuint compile(GLenum type, const std::string& src, const std::string& name)
 {
     GLuint shader = glCreateShader(type);
-    const char* text = src.c_str();
-    glShaderSource(shader, 1, &text, nullptr);
+    const char* texts[] = {kShaderHeader, src.c_str()};
+    glShaderSource(shader, 2, texts, nullptr);
     glCompileShader(shader);
 
     GLint ok = 0;

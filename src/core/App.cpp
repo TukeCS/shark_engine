@@ -4,8 +4,8 @@
 #include "renderer/Shader.h"
 #include "renderer/Texture.h"
 
-// GLEW must come before GLFW (it replaces the system gl.h).
-#include <GL/glew.h>
+// GL.h (glew on desktop) must come before GLFW, it replaces the system gl.h
+#include "renderer/GL.h"
 #include <GLFW/glfw3.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <imgui.h>
@@ -13,6 +13,18 @@
 #include <imgui_impl_opengl3.h>
 
 #include <cstdio>
+
+#ifdef __EMSCRIPTEN__
+#include <GLFW/emscripten_glfw3.h>
+#include <emscripten/emscripten.h>
+
+// The page asks this before letting the wheel through, so it scrolls the website
+// unless the mouse is over an imgui window
+extern "C" EMSCRIPTEN_KEEPALIVE int shark_ui_wants_mouse()
+{
+    return ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse;
+}
+#endif
 
 namespace shark {
 
@@ -24,19 +36,30 @@ int App::run()
     if (!init())
         return 1;
 
-    double last = glfwGetTime();
-    while (!glfwWindowShouldClose(m_window)) {
-        glfwPollEvents();
-
-        // Time since last frame, so spinning and the fps counter don't depend on vsync
-        const double now = glfwGetTime();
-        const float dt = static_cast<float>(now - last);
-        last = now;
-
-        frame(dt);
-        glfwSwapBuffers(m_window);
-    }
+    m_lastTime = glfwGetTime();
+#ifdef __EMSCRIPTEN__
+    // Browser owns the loop and calls tick every frame, this never returns
+    emscripten_set_main_loop_arg([](void* app) { static_cast<App*>(app)->tick(); }, this, 0, true);
+#else
+    while (!glfwWindowShouldClose(m_window))
+        tick();
+#endif
     return 0;
+}
+
+void App::tick()
+{
+    glfwPollEvents();
+
+    // Time since last frame, so spinning and the fps counter don't depend on vsync
+    const double now = glfwGetTime();
+    const float dt = static_cast<float>(now - m_lastTime);
+    m_lastTime = now;
+
+    frame(dt);
+#ifndef __EMSCRIPTEN__
+    glfwSwapBuffers(m_window); // the browser presents the frame by itself
+#endif
 }
 
 bool App::init()
@@ -48,15 +71,23 @@ bool App::init()
     if (!glfwInit())
         return false;
 
+#ifndef __EMSCRIPTEN__
+    // Browser gives WebGL2 whatever I ask for so these are desktop only
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+#endif
 
     m_window = glfwCreateWindow(1280, 720, "Shark Engine", nullptr, nullptr);
     if (!m_window)
         return false;
 
     glfwMakeContextCurrent(m_window);
+
+#ifdef __EMSCRIPTEN__
+    // Canvas follows the browser window size
+    emscripten_glfw_make_canvas_resizable(m_window, "window", nullptr);
+#else
     glfwSwapInterval(m_vsync ? 1 : 0);
 
     // Load the OpenGL functions. glewContextInit instead of glewInit because
@@ -65,6 +96,7 @@ bool App::init()
         std::fprintf(stderr, "Failed to load OpenGL functions\n");
         return false;
     }
+#endif
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
@@ -72,8 +104,15 @@ bool App::init()
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
+#ifdef __EMSCRIPTEN__
+    // No imgui.ini in the browser
+    io.IniFilename = nullptr;
+    // Browser already handles devicePixelRatio, scaling again makes it huge
+    const float dpiScale = 1.0f;
+#else
     // Scale the UI for HiDPI / fractional scaling screens
     const float dpiScale = ImGui_ImplGlfw_GetContentScaleForMonitor(glfwGetPrimaryMonitor());
+#endif
     ImGui::StyleColorsDark();
     ImGuiStyle& style = ImGui::GetStyle();
     style.ScaleAllSizes(dpiScale);
@@ -84,7 +123,11 @@ bool App::init()
     io.Fonts->AddFontDefaultVector();
 
     ImGui_ImplGlfw_InitForOpenGL(m_window, true);
+#ifdef __EMSCRIPTEN__
+    ImGui_ImplOpenGL3_Init("#version 300 es");
+#else
     ImGui_ImplOpenGL3_Init("#version 330");
+#endif
 
     m_shader = std::make_unique<Shader>();
     if (!m_shader->load("shaders/cube.vert", "shaders/cube.frag"))
@@ -148,11 +191,16 @@ void App::frame(float dt)
     if (m_autoSpin && !m_dragging)
         m_yaw += m_rotationSpeed * dt;
 
+    // First time only, imgui's auto size squashes the sliders and cuts off their labels
+    ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 20.0f, 0.0f), ImGuiCond_FirstUseEver);
     ImGui::Begin("Cube");
     ImGui::Text("FPS: %.0f (%.2f ms)", m_fps, m_frameMs);
+#ifndef __EMSCRIPTEN__
     // Off lets it run as fast as it can, but the compositor might still cap it
+    // (no checkbox in the browser, it always syncs to the display)
     if (ImGui::Checkbox("VSync", &m_vsync))
         glfwSwapInterval(m_vsync ? 1 : 0);
+#endif
     ImGui::Separator();
     ImGui::TextDisabled("Left drag to rotate");
     ImGui::Checkbox("Auto spin", &m_autoSpin);

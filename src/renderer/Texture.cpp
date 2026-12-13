@@ -1,6 +1,6 @@
 #include "renderer/Texture.h"
 
-#include <GL/glew.h>
+#include "renderer/GL.h"
 
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
