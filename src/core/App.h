@@ -23,12 +23,10 @@ public:
 private:
     bool init();
     void shutdown();
-    void tick(); // one trip round the main loop
     void frame(float dt);
     void handleMouse();
 
     GLFWwindow* m_window = nullptr;
-    double m_lastTime = 0.0;
 
     // GPU stuff, has to be freed in shutdown() before the GL context dies
     std::unique_ptr<Shader> m_shader;
@@ -43,7 +41,7 @@ private:
     bool m_autoSpin = true;
     float m_rotationSpeed = 0.8f; // radians per second when auto spin is on
 
-    [[maybe_unused]] bool m_vsync = true; // unused on web, swap interval 1 caps fps at the monitor refresh rate
+    bool m_vsync = true; // swap interval 1 caps fps at the monitor refresh rate
 
     bool m_dragging = false;
     double m_lastX = 0.0;

@@ -1,6 +1,6 @@
 #include "renderer/Mesh.h"
 
-#include "renderer/GL.h"
+#include <GL/glew.h>
 
 #include <cstddef>
 
