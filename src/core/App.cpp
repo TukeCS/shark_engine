@@ -57,7 +57,7 @@ bool App::init()
         return false;
 
     glfwMakeContextCurrent(m_window);
-    glfwSwapInterval(1); // vsync
+    glfwSwapInterval(m_vsync ? 1 : 0);
 
     // Load the OpenGL functions. glewContextInit instead of glewInit because
     // glewInit also sets up GLX stuff, which fails on Wayland (glfw uses EGL there)
@@ -150,6 +150,9 @@ void App::frame(float dt)
 
     ImGui::Begin("Cube");
     ImGui::Text("FPS: %.0f (%.2f ms)", m_fps, m_frameMs);
+    // Off lets it run as fast as it can, but the compositor might still cap it
+    if (ImGui::Checkbox("VSync", &m_vsync))
+        glfwSwapInterval(m_vsync ? 1 : 0);
     ImGui::Separator();
     ImGui::TextDisabled("Left drag to rotate");
     ImGui::Checkbox("Auto spin", &m_autoSpin);

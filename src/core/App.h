@@ -41,6 +41,8 @@ private:
     bool m_autoSpin = true;
     float m_rotationSpeed = 0.8f; // radians per second when auto spin is on
 
+    bool m_vsync = true; // swap interval 1 caps fps at the monitor refresh rate
+
     bool m_dragging = false;
     double m_lastX = 0.0;
     double m_lastY = 0.0;
