@@ -1,5 +1,8 @@
 include(FetchContent)
 
+# GLM still asks for an ancient cmake version so I bump it here to stop the deprecation spam
+set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
+
 # ---- GLFW ----
 set(GLFW_BUILD_DOCS     OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS    OFF CACHE BOOL "" FORCE)
@@ -49,6 +52,7 @@ FetchContent_Declare(glew
     GIT_REPOSITORY https://github.com/Perlmint/glew-cmake.git
     GIT_TAG        glew-cmake-2.3.1
     GIT_SHALLOW    TRUE
+    EXCLUDE_FROM_ALL # I never install glew, this drops its broken install rules
 )
 
 # ---- GLM ----
