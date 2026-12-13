@@ -23,8 +23,11 @@
     if (!document.createElement('canvas').getContext('webgl2')) {
       statusEl.textContent = 'this needs WebGL2, which your browser has turned off';
     }
+    // build.sh swaps SHARK_BUILD_ID for a timestamp so a new build never mixes with cached old files
+    var buildId = 'SHARK_BUILD_ID';
     var Module = {
       canvas: document.getElementById('canvas'),
+      locateFile: function (path, prefix) { return prefix + path + '?v=' + buildId; },
       setStatus: function (text) {
         // emscripten sends progress like "Downloading data... (12/34)", empty when done
         if (!text) { statusEl.style.display = 'none'; return; }
